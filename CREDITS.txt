@@ -1,1 +1,4 @@
-Browser edition of the polished Level 1. Original Rugged Orphan art by the project owner. Godot desktop source remains private.
+RUG RUN • THE FLOODED MINT
+Original game design, environments, code, score and effects created for Rugged Orphans.
+Playable voxel poses are derived from the project owner's original Rugged Orphan character.
+Only browser play assets are distributed here; the original Godot project and character model are private.
