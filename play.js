@@ -8,8 +8,35 @@ const frame={w:960,h:600,x:0,y:0,z:-3,t:0};
 const sheet=new Image();sheet.src='./orphan-plus.png';
 const legacy=new Image();legacy.src='./orphan.png';
 let s=G.make(),playing=false,drag=null,thumb=G.inputStick(0,0,1),stamp,acc=0,display=0,ending=0,noticeTill=0,lastHUD='';
-let drawW=0,drawH=0,paused=false,shake=0;
-const calmer=matchMedia("(prefers-reduced-motion: reduce)").matches;
+let drawW=0,drawH=0,paused=false,layoutQueued=false,layoutOrientation='';
+const touch=matchMedia('(pointer:coarse)');
+function fitViewport(){
+ layoutQueued=false;
+ const fitted=touch.matches||(navigator.maxTouchPoints>0&&matchMedia('(hover:none)').matches);
+ document.documentElement.classList.toggle('touch-arcade',fitted);
+ if(fitted){
+  const v=window.visualViewport,w=v?.width||window.innerWidth,h=v?.height||window.innerHeight;
+  const scale=Math.max(1,v?.scale||1),s=1/scale,isWide=w>h;
+  const mode=isWide?'fit-wide':'fit-tall';
+  if(layoutOrientation&&layoutOrientation!==mode)clear();
+  layoutOrientation=mode;
+  wrap.classList.toggle('fit-wide',isWide);wrap.classList.toggle('fit-tall',!isWide);
+  const px=(value)=>Math.round(value*100)/100+'px';
+  const pad=11*s,tool=44*s;
+  const ctl=Math.min(135*s,w*.25,isWide?h*.32:h*.22);
+  const action=Math.min(84*s,w*.22,isWide?h*.23:h*.16);
+  const header=58*s;
+  const stage=Math.max(90*s,Math.min(w*.82,h-header-Math.max(ctl,action)-pad*3));
+  const size={x:v?.offsetLeft||0,y:v?.offsetTop||0,w,h,pad,half:pad*.58,tool,'tool-text':20*s,brand:27*s,text:12*s,copy:15*s,
+   gap:12*s,stick:ctl,action,header,stage,title:Math.min(96*s,w*.145,(isWide?h:stage)*.29)};
+  for(const [name,value] of Object.entries(size))wrap.style.setProperty('--fit-'+name,px(value));
+ }
+ resize();
+}
+function requestFit(){
+ if(layoutQueued)return;layoutQueued=true;requestAnimationFrame(fitViewport);
+}
+
 const keyMap={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Space:'jump',KeyX:'spin'};
 function resize(){
  const r=cv.getBoundingClientRect();if(!r.width||!r.height)return;
@@ -33,7 +60,7 @@ function run(){
  audio?.start();audio?.setZone(0);syncSound();clear();
  s=G.make();Object.assign(frame,{x:0,z:-3,y:0});
  start.hidden=true;win.hidden=true;wrap.classList.remove('is-start','is-win');
- note.hidden=true;ending=0;shake=0;lastHUD='';playing=true;acc=0;stamp=undefined;
+ note.hidden=true;ending=0;lastHUD='';playing=true;acc=0;stamp=undefined;
  notice('ORPHAN COAST','zone',2.2);updateHUD();
 }
 q('#play').onclick=run;q('#again').onclick=run;
@@ -41,7 +68,7 @@ q('#reset').onclick=()=>{if(playing||s.won)run()};
 sound.onclick=()=>{audio?.start();audio?.toggle();syncSound()};
 full.hidden=!(document.fullscreenEnabled&&wrap.requestFullscreen);
 full.onclick=async()=>{try{if(document.fullscreenElement){await document.exitFullscreen()}else{await wrap.requestFullscreen()}}catch{notice('Full screen isn’t available in this browser.')}};
-document.addEventListener('fullscreenchange',()=>{clear();full.title=document.fullscreenElement?'Exit full screen':'Full screen';full.setAttribute('aria-label',full.title);resize()});
+document.addEventListener('fullscreenchange',()=>{clear();full.title=document.fullscreenElement?'Exit full screen':'Full screen';full.setAttribute('aria-label',full.title);requestFit()});
 addEventListener('keydown',e=>{
  if(e.code==='KeyR'&&playing){if(!e.repeat)run();return}
  if(e.code==='Space'&&!playing&&document.activeElement?.tagName==='BUTTON')return;
@@ -59,7 +86,10 @@ stick.addEventListener('pointerdown',e=>{
 stick.addEventListener('pointermove',setStick);
 for(const name of ['pointerup','pointercancel','lostpointercapture'])stick.addEventListener(name,e=>{if(e.pointerId===drag?.id)endStick()});
 if(typeof ResizeObserver==='function')new ResizeObserver(resize).observe(cv);
-addEventListener('resize',()=>{clear();resize()});
+addEventListener('resize',requestFit);
+window.visualViewport?.addEventListener('resize',requestFit);
+window.visualViewport?.addEventListener('scroll',requestFit);
+touch.addEventListener?.('change',requestFit);
 for(const b of controls){
  let id=null;
  b.addEventListener('pointerdown',e=>{if(e.button!==0||!playing||s.won)return;e.preventDefault();id=e.pointerId;b.setPointerCapture(id);pending.add(b.dataset.control);b.classList.add('pressed')});
@@ -283,15 +313,17 @@ function loop(ms){
   for(const e of s.events){
    if(e.cue==='zone')audio?.setZone(s.zone);else audio?.cue(e.cue);
    if(e.text)notice(e.text,e.tone,e.tone==='zone'?2.4:2.1);
-   if(!calmer&&['hit','enemy','rug','gate'].includes(e.cue))shake=Math.max(shake,e.cue==='hit'?.20:.11);
+
   }
   s.events.length=0;updateHUD();
   if(s.won){clear();ending+=dt;if(ending>4.0){playing=false;reportWin()}}
  }
  if(!note.hidden&&display>noticeTill)note.hidden=true;
- const blend=(a,b,k)=>a+(b-a)*Math.min(1,dt*k), targetX=s.won?(.6+Math.min(4,ending)*.54):s.x*.90, targetZ=s.won?s.z+ending*1.93:s.z+.23,targetY=s.won?1.28:Math.max(-.55,s.y*.46);
- frame.x=blend(frame.x,targetX,6);frame.z=blend(frame.z,targetZ,6);frame.y=blend(frame.y,targetY,4.4);
- shake=Math.max(0,shake-dt);const y=frame.y;frame.y=y+Math.sin(display*78)*shake*.75;draw();frame.y=y;requestAnimationFrame(loop)
+ const blend=(a,b,k)=>a+(b-a)*Math.min(1,dt*k), targetX=s.won?(.6+Math.min(4,ending)*.54):s.x*.90, targetZ=s.won?s.z+ending*1.93:s.z+.23,targetY=s.won?1.28:s.y*.72;
+ frame.x=blend(frame.x,targetX,6);frame.z=blend(frame.z,targetZ,6);
+ // A jump should move the Orphan, not the horizon. Follow deck height only on solid ground.
+ if(s.won||(s.ground&&!s.dying))frame.y=blend(frame.y,targetY,2.1);
+ draw();requestAnimationFrame(loop)
 }
-syncSound();resize();requestAnimationFrame(loop);
+syncSound();fitViewport();requestAnimationFrame(loop);
 })();
