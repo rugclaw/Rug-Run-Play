@@ -1,2 +1,1 @@
-RUG RUN: The Rugged Ruins
-Playable web edition. Original character, art and game design: Rugged Orphans.
+Browser edition of the polished Level 1. Original Rugged Orphan art by the project owner. Godot desktop source remains private.
