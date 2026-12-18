@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" role="img" aria-label="Rug Run core">
+<rect width="180" height="180" rx="35" fill="#152822"/>
+<path fill="none" stroke="#71936c" stroke-width="5" d="M34 57v-20h20m72 0h20v20m0 65v20h-20m-72 0H34v-20"/>
+<path fill="#1e5e41" d="M90 28l54 61-54 59-54-59z"/>
+<path fill="#a8ffd4" d="M90 41l40 48-40 45-40-45z"/>
+<path fill="#e1fff0" d="M90 41L50 89h26z"/><path fill="#5ed893" d="M90 41l40 48h-54z"/>
+<path fill="#339d68" d="M90 134l40-45H76z"/>
+</svg>
